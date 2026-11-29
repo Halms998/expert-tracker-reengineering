@@ -1,14 +1,23 @@
+
 const express = require('express');
 const router = express.Router();
-const { getTransactions, addTransaction, deleteTransaction } = require('../controllers/transactions');
 
-router
-  .route('/')
+const {
+  getTransactions,
+  addTransaction,
+  deleteTransaction
+} = require('../controllers/transactions');
+
+const {
+  validateTransaction,
+  validateTransactionId
+} = require('../middleware/validateTransaction');
+
+router.route('/')
   .get(getTransactions)
-  .post(addTransaction);
+  .post(validateTransaction, addTransaction);
 
-router
-  .route('/:id')
-  .delete(deleteTransaction);
+router.route('/:id')
+  .delete(validateTransactionId, deleteTransaction);
 
 module.exports = router;

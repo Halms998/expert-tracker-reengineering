@@ -1,80 +1,36 @@
-const Transaction = require('../models/Transaction');
 
-// @desc    Get all transactions
-// @route   GET /api/v1/transactions
-// @access  Public
-exports.getTransactions = async (req, res, next) => {
-  try {
-    const transactions = await Transaction.find();
+const transactionService = require('../services/transactionService');
+const asyncHandler = require('../utils/asyncHandler');
 
-    return res.status(200).json({
-      success: true,
-      count: transactions.length,
-      data: transactions
-    });
-  } catch (err) {
-    return res.status(500).json({
-      success: false,
-      error: 'Server Error'
-    });
-  }
-}
+// GET /api/v1/transactions
+exports.getTransactions = asyncHandler(async (req, res) => {
+  const transactions = await transactionService.getAllTransactions();
 
-// @desc    Add transaction
-// @route   POST /api/v1/transactions
-// @access  Public
-exports.addTransaction = async (req, res, next) => {
-  try {
-    const { text, amount } = req.body;
+  res.status(200).json({
+    success: true,
+    count: transactions.length,
+    data: transactions
+  });
+});
 
-    const transaction = await Transaction.create(req.body);
-  
-    return res.status(201).json({
-      success: true,
-      data: transaction
-    }); 
-  } catch (err) {
-    if(err.name === 'ValidationError') {
-      const messages = Object.values(err.errors).map(val => val.message);
+// POST /api/v1/transactions
+exports.addTransaction = asyncHandler(async (req, res) => {
+  const transaction = await transactionService.createTransaction(
+    req.validatedTransaction
+  );
 
-      return res.status(400).json({
-        success: false,
-        error: messages
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: 'Server Error'
-      });
-    }
-  }
-}
+  res.status(201).json({
+    success: true,
+    data: transaction
+  });
+});
 
-// @desc    Delete transaction
-// @route   DELETE /api/v1/transactions/:id
-// @access  Public
-exports.deleteTransaction = async (req, res, next) => {
-  try {
-    const transaction = await Transaction.findById(req.params.id);
+// DELETE /api/v1/transactions/:id
+exports.deleteTransaction = asyncHandler(async (req, res) => {
+  await transactionService.deleteTransaction(req.params.id);
 
-    if(!transaction) {
-      return res.status(404).json({
-        success: false,
-        error: 'No transaction found'
-      });
-    }
-
-    await transaction.remove();
-
-    return res.status(200).json({
-      success: true,
-      data: {}
-    });
-
-  } catch (err) {
-    return res.status(500).json({
-      success: false,
-      error: 'Server Error'
-    });
-  }
-}
+  res.status(200).json({
+    success: true,
+    data: {}
+  });
+});
