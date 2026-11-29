@@ -1,41 +1,37 @@
 import React, { createContext, useReducer } from 'react';
 import AppReducer from './AppReducer';
-import axios from 'axios';
+import transactionService from '../services/transactionService';
 
-// Initial state
 const initialState = {
   transactions: [],
   error: null,
   loading: true
-}
+};
 
-// Create context
 export const GlobalContext = createContext(initialState);
 
-// Provider component
 export const GlobalProvider = ({ children }) => {
   const [state, dispatch] = useReducer(AppReducer, initialState);
 
-  // Actions
   async function getTransactions() {
     try {
-      const res = await axios.get('/api/v1/transactions');
+      const transactions = await transactionService.getTransactions();
 
       dispatch({
         type: 'GET_TRANSACTIONS',
-        payload: res.data.data
+        payload: transactions
       });
     } catch (err) {
       dispatch({
         type: 'TRANSACTION_ERROR',
-        payload: err.response.data.error
+        payload: err.response?.data?.error || 'Unable to retrieve transactions'
       });
     }
   }
 
   async function deleteTransaction(id) {
     try {
-      await axios.delete(`/api/v1/transactions/${id}`);
+      await transactionService.deleteTransaction(id);
 
       dispatch({
         type: 'DELETE_TRANSACTION',
@@ -44,41 +40,39 @@ export const GlobalProvider = ({ children }) => {
     } catch (err) {
       dispatch({
         type: 'TRANSACTION_ERROR',
-        payload: err.response.data.error
+        payload: err.response?.data?.error || 'Unable to delete transaction'
       });
     }
   }
 
   async function addTransaction(transaction) {
-    const config = {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    }
-
     try {
-      const res = await axios.post('/api/v1/transactions', transaction, config);
+      const newTransaction = await transactionService.addTransaction(transaction);
 
       dispatch({
         type: 'ADD_TRANSACTION',
-        payload: res.data.data
+        payload: newTransaction
       });
     } catch (err) {
       dispatch({
         type: 'TRANSACTION_ERROR',
-        payload: err.response.data.error
+        payload: err.response?.data?.error || 'Unable to add transaction'
       });
     }
   }
 
-  return (<GlobalContext.Provider value={{
-    transactions: state.transactions,
-    error: state.error,
-    loading: state.loading,
-    getTransactions,
-    deleteTransaction,
-    addTransaction
-  }}>
-    {children}
-  </GlobalContext.Provider>);
-}
+  return (
+    <GlobalContext.Provider
+      value={{
+        transactions: state.transactions,
+        error: state.error,
+        loading: state.loading,
+        getTransactions,
+        deleteTransaction,
+        addTransaction
+      }}
+    >
+      {children}
+    </GlobalContext.Provider>
+  );
+};
